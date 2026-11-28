@@ -1,6 +1,4 @@
 import contextlib
-import json
-import os
 from time import sleep, time
 
 from colorama import Fore
@@ -14,12 +12,8 @@ from pbb.classes.userdata import UserData
 from pbb.config.inputs import canEnableTwitch
 from pbb.exceptions import StopBot
 from pbb.prestige import updatePrestigeStats
+from pbb.quiz import quizAnswer
 from pbb.utils import relative, shortUnitToSeconds
-
-quizesPath = os.path.join(g.packageDir, "quizes.json")
-with open(quizesPath) as file:
-    quizes: dict[str, str] = json.loads(file.read())
-
 
 
 class User(UserData):
@@ -214,7 +208,7 @@ class User(UserData):
 
                         stats.setLastCommand(command.trigger)
                         stats.recordCommandResult(
-                            command=f"a {answer}" if answer else command.trigger,
+                            command=command.trigger if answer is None else f"a {answer}",
                             responseText=response,
                             isError=bool(not balanceChange),
                             balanceChange=balanceChange)
@@ -245,7 +239,7 @@ class User(UserData):
 
 
 
-    def answerQuiz(self) -> tuple[str, str, tuple[int, int]] | None:
+    def answerQuiz(self) -> tuple[float, str, tuple[int, int]] | None:
         sleep(5)
 
         balanceBefore = self.getPotatoCount()
@@ -266,10 +260,7 @@ class User(UserData):
             return None
 
 
-        quiz = quiz.removesuffix("(You have five minutes to answer correctly, time starts now!)")
-        quiz = quiz.strip()
-
-        answer = quizes.get(quiz)
+        answer = quizAnswer(quiz)
 
         if not answer:
             g.logger.warning(f"Failed to answer quiz: No answer found for quiz: {quiz}")
